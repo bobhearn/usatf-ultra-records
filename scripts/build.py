@@ -24,7 +24,7 @@ ALIAS = {
     'Manuel Lovorde': 'Manuel Loverde', 'Cj Albertson': 'CJ Albertson', 'Andrea Mccarter': 'Andrea McCarter',
     'Marty Kanter-cronin': 'Marty Kanter-Cronin', 'C.Dipali Cunningham': 'Dipali Cunningham',
 }
-SHOWN = {'current', 'superseded', 'removed', 'pending', 'anomaly'}
+SHOWN = {'current', 'superseded', 'removed', 'pending', 'anomaly', 'historical'}
 
 
 def slug(name):

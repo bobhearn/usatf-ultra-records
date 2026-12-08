@@ -24,6 +24,7 @@ Statuses:
 - `superseded`: later beaten.
 - `removed`: dropped from USATF's lists without being beaten.
 - `unratified`: shown as pending, then dropped without being beaten. Not shown on the site.
+- `historical`: from before USATF's archived lists begin, from another source named in `note` (for example the 1980s 48-hour marks by Ray Krolewicz and Dan Brannen, from ultrarunninghistory.com and DUV). May not have been ratified.
 - `anomaly`: listed as a record, though it does not beat an earlier mark on USATF's lists. Shown with a note.
 
 Known gaps: records set and broken between two archived copies, or between August 2019 (the last archived copy of the old site) and December 2026, are missing. Records from before 2002 appear only if they were still standing in 2002. Andy Carr, USATF's records keeper, keeps dated snapshot files that could fill these gaps.

@@ -54,6 +54,7 @@ h2{font-size:26px;margin:0}
 .fig .pdot{fill:var(--bg);stroke-width:2}.fig .pdot.road{stroke:var(--road)}.fig .pdot.track{stroke:var(--track)}
 .fig .hit{fill:transparent}.fig .hl{fill:none;stroke-width:7;stroke-linecap:round;opacity:.3;pointer-events:none;stroke:var(--ink)}
 .fig .ctip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 9px;border-radius:4px;white-space:nowrap;box-shadow:0 2px 8px rgb(0 0 0/.2)}.fig .ctip span{opacity:.8}
+.ages{display:flex;flex-direction:column;gap:4px;font-size:14px;margin:0 0 14px;padding:0 0 10px;border-bottom:1px solid var(--rule)}.ages b{margin-right:6px}.ages b.on{color:var(--ink)}
 .key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-bottom:18px}.key i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}.key i.ovk{height:0;border-top:1.5px dashed var(--ink);opacity:.6}
 .scroll{overflow-x:auto;margin-bottom:28px}
 table.rec{width:100%;border-collapse:collapse;font-size:14px}
@@ -91,6 +92,7 @@ sup a{color:var(--c);text-decoration:none;font-weight:700}
 <footer class="wrap about" id="about">
 <h2>About these records</h2>
 <p>USA Track &amp; Field ratifies American records separately for road and for track, and keeps no overall record. Each page here shows both, plus an <b>overall</b> view: a mark counts as an overall record when it beat the best ratified record then standing on either surface. Overall records are our own derived view, not an official USATF category.</p>
+<p>Marks marked <i>historical</i> are from before USATF's archived lists begin (2002) and come from other sources, named in their notes; they may not have been ratified.</p>
 <p>The records come from every copy of USATF's long-distance record lists archived on the Wayback Machine (October 2002 to August 2019, from usatf.org/statistics/records) and from USATF's current list (usatfldrrecords.org). A mark appears in a progression if USATF ever listed it as a record. Records set and broken between two archived copies, or between August 2019 and now, may be missing. Pending claims that USATF later dropped without their being beaten are left out; marks USATF removed from its lists are shown as removed. Age groups are USATF's, by age on the day of the race. Distances in miles are converted from kilometers.</p>
 <p>Athlete and race links go to the DUV ultramarathon statistics database, matched by name, date, and mark.</p>
 <p>Sources: <a href="https://www.usatfldrrecords.org/">USATF LDR records</a> · <a href="https://web.archive.org/web/2019*/usatf.org/statistics/records/*">Wayback Machine</a> · <a href="https://statistik.d-u-v.org/">DUV statistics</a>. <span id="upd"></span></p>
@@ -128,7 +130,7 @@ const notesHtml = () => noteList.length ? `<ol class="notes">${noteList.map(n =>
 const wrap = (sex, title, note, head, body) => `<div class="scroll"><table class="rec" style="--t:var(--${sex});--c:var(--${sex})"><thead><tr class="ttl"><th colspan="20"><span>${title}</span><small>${note}</small></th></tr><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 const place = m => m.ev ? `<a class="race" href="https://statistik.d-u-v.org/getresultevent.php?event=${encodeURIComponent(m.ev)}" target="_blank" rel="noopener" title="Race results on DUV">${esc(m.place)}</a>` : esc(m.place);
 const surfTag = s => `<span class="tag ${s}">${s}</span>`;
-const STATUS = {current: 'current', superseded: 'superseded', removed: 'removed from list', pending: 'pending', anomaly: 'listed'};
+const STATUS = {current: 'current', superseded: 'superseded', removed: 'removed from list', pending: 'pending', anomaly: 'listed', historical: 'historical'};
 
 /* step charts */
 let draws = [];
@@ -192,6 +194,24 @@ function cell(m, f, isOv, pend) {
   return `<td class="cell${isOv ? ' ovc' : ''}"><span class="mk">${markTxt(m, f)}</span>${isOv ? ' <span class="tag ov">overall</span>' : ''}${timed(f) ? `<div class="sub">${mi(m)} mi</div>` : ''}<div>${ath(m.a)}${m.age ? ` <span class="mute">(${m.age})</span>` : ''}${noteRef(m)}</div><div class="sub">${day(m.date)} · ${place(m)}</div>${p}</td>`;
 }
 
+/* one age group across all events */
+const agHref = (sex, g) => `#age-${sex}${g === 'open' ? 'open' : g.slice(0, 2)}`;
+const agLabel = (sex, g) => g === 'open' ? `${sex} open` : `${sex}${g.slice(0, 2)}`;
+const agGroups = sex => GROUPS.filter(g => M.some(m => m.sex === sex && m.g === g && (m.st === 'current' || m.st === 'pending')));
+const ageNav = cur => `<nav class="ages">${['W', 'M'].map(sex => `<span><b>${SEX[sex]}</b> ${agGroups(sex).map(g => sex + g === cur ? `<b class="on">${agLabel(sex, g)}</b>` : `<a href="${agHref(sex, g)}" style="color:var(--${sex})">${agLabel(sex, g)}</a>`).join(' · ')}</span>`).join('')}</nav>`;
+function ageGroup(sex, g) {
+  if (!agGroups(sex).includes(g)) return notFound();
+  noteList = [];
+  const body = D.order.filter(f => M.some(m => m.f === f && m.sex === sex && m.g === g)).map(f => { const ms = list(f, sex, g), r = currentSurf(ms, 'road'), t = currentSurf(ms, 'track');
+    const ov = r && t ? (better(f, r.v, t.v) ? 'road' : 'track') : r ? 'road' : t ? 'track' : '';
+    return `<tr><td class="cat"><a href="#${f}/${sex}/${g}" title="Record progression">${esc(EV[f])}</a></td>${cell(r, f, ov === 'road' && t, pendingSurf(ms, 'road'))}${cell(t, f, ov === 'track' && r, pendingSurf(ms, 'track'))}</tr>`; }).join('');
+  app.innerHTML = `<p class="crumb"><a href="#">American ultra records</a></p>
+  <div class="head" style="--c:var(--${sex})"><h1>${esc(gLabel(sex, g))}: all records</h1></div>
+  ${ageNav(sex + g)}
+  <p class="lede">The current road and track record in every event for this age group. Where both surfaces have a record, the better one is marked <span class="tag ov">overall</span>. Click an event for its full history.</p>
+  ${wrap(sex, gLabel(sex, g), 'Current American records', '<th>Event</th><th>Road record</th><th>Track record</th>', body)}${notesHtml()}`;
+}
+
 function home(f) {
   noteList = [];
   const table = sex => {
@@ -203,7 +223,8 @@ function home(f) {
   const ovOpen = sex => list(f, sex, 'open').filter(m => m.ov && m.st !== 'pending');
   app.innerHTML = `<h1>American ${esc(ADJ[f])} records</h1>
   <p class="lede">USATF's current road and track records, open and by age group. Where both surfaces have a record, the better one is marked <span class="tag ov">overall</span>. Click an age group for its full record history.</p>
-  <div class="chips" style="--c:var(--W)">${D.order.map(k => k === f ? `<span class="on">${SHORT[k]}</span>` : `<a href="#${k}">${SHORT[k]}</a>`).join(' · ')}</div>
+  <div class="chips" style="--c:var(--W)"><b>Event</b>${D.order.map(k => k === f ? `<span class="on">${SHORT[k]}</span>` : `<a href="#${k}">${SHORT[k]}</a>`).join(' · ')}</div>
+  ${ageNav('')}
   ${ovOpen('W').length + ovOpen('M').length > 2 ? `${fig('c-home')}<div class="key"><span><i style="background:var(--W)"></i>Women's open record</span><span><i style="background:var(--M)"></i>Men's open record</span><span>best on road or track, by year</span></div>` : ''}
   ${table('W')}${table('M')}${notesHtml()}`;
   const ser = [{cls: 'W', ms: ovOpen('W')}, {cls: 'M', ms: ovOpen('M')}];
@@ -225,7 +246,7 @@ function progression(f, sex, g) {
   ser.ov = ms.filter(m => m.ov && m.st !== 'pending');
   app.innerHTML = `<p class="crumb"><a href="#${f}">American ${esc(ADJ[f])} records</a></p>
   <div class="head" style="--c:var(--${sex})"><h1>${esc(gLabel(sex, g))} · ${esc(EV[f])}</h1>${best ? `<div><div class="big">${markTxt(best, f)}${timed(f) ? `<small>${mi(best)} mi</small>` : ''}</div><div class="who">Overall: ${esc(A[best.a].name)}, ${best.surf}, ${day(best.date)}</div></div>` : ''}</div>
-  <div class="chips" style="--c:var(--${sex})"><b>${SEX[sex]}</b>${chips}<span>·</span><a href="#${f}/${other}/${groups(f, other).includes(g) ? g : 'open'}" style="color:var(--${other})">${SEX[other]}</a></div>
+  <div class="chips" style="--c:var(--${sex})"><b>${SEX[sex]}</b>${chips}<span>·</span><a href="#${f}/${other}/${groups(f, other).includes(g) ? g : 'open'}" style="color:var(--${other})">${SEX[other]}</a>${agGroups(sex).includes(g) ? `<span>·</span><a href="${agHref(sex, g)}">All ${esc(agLabel(sex, g))} records</a>` : ''}</div>
   ${fig('c-prog')}<div class="key"><span><i style="background:var(--road)"></i>Road record</span><span><i style="background:var(--track)"></i>Track record</span><span><i class="ovk"></i>Overall (best of either)</span><span>hollow dot = pending</span><span>${timed(f) ? 'km' : 'hours'}, by year</span></div>
   ${wrap(sex, 'Record history', 'newest first', `<th>Date</th><th class="n">${timed(f) ? 'km' : 'Time'}</th>${timed(f) ? '<th class="n">mi</th>' : ''}<th>Record</th><th class="n">Overall gain</th><th>Athlete</th><th class="n">Age</th><th>Place</th><th>Status</th>`, rows)}${notesHtml()}`;
   chart('c-prog', f, ser);
@@ -247,6 +268,7 @@ function notFound() { app.innerHTML = '<h1>Not found</h1><p><a href="#">Back to 
 function route() {
   draws = []; const h = decodeURIComponent(location.hash.slice(1)); let r;
   if ((r = h.match(/^(\w+)\/([WM])\/([\w-]+)$/)) && D.order.includes(r[1])) progression(r[1], r[2], r[3]);
+  else if ((r = h.match(/^age-([WM])(open|\d\d)$/))) ageGroup(r[1], r[2] === 'open' ? 'open' : GROUPS.find(x => x.startsWith(r[2] + '-')) || 'x');
   else if ((r = h.match(/^a-(.+)$/))) athlete(r[1]);
   else home(D.order.includes(h) ? h : '24hr');
   const f = (h.match(/^(\w+)/) || [])[1];
