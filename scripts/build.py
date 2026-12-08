@@ -36,17 +36,20 @@ def better(fmt, a, b):
 
 
 rows = list(csv.DictReader(open(ROOT / 'data' / 'records.csv')))
+# DUV runner ids by athlete name, and DUV event ids by mark (surface|event|sex|group|date|value)
+duv = json.load(open(ROOT / 'data' / 'duv.json')) if (ROOT / 'data' / 'duv.json').exists() else {'athletes': {}, 'events': {}}
 marks, ath = [], {}
 for r in rows:
     if r['status'] not in SHOWN:
         continue
     name = ALIAS.get(r['athlete'], r['athlete'])
     aid = slug(name)
-    ath[aid] = dict(name=name, sex=r['sex'])
+    ath[aid] = dict(name=name, sex=r['sex'], duv=duv['athletes'].get(name, ''))
+    key = '|'.join([r['surface'], r['event'], r['sex'], r['group'], r['date'], r['value']])
     marks.append(dict(f=FORMAT.get(r['event'], r['event']), sex=r['sex'], g=r['group'], surf=r['surface'],
                       v=float(r['value']), mark=r['mark'], a=aid, age=int(r['age']) if r['age'] else None,
                       place=r['place'], date=r['date'], st=r['status'], last=r['last_listed'],
-                      wo=r['women_only'] == 'Y', note=r['note']))
+                      wo=r['women_only'] == 'Y', note=r['note'], ev=duv['events'].get(key, '').rstrip('?')))
 
 # Overall progression: walk each group in date order. A pending mark never counts as the standing
 # record; a mark USATF later removed from its list stops counting after it was last listed.

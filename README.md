@@ -28,6 +28,8 @@ Statuses:
 
 Known gaps: records set and broken between two archived copies, or between August 2019 (the last archived copy of the old site) and December 2026, are missing. Records from before 2002 appear only if they were still standing in 2002. Andy Carr, USATF's records keeper, keeps dated snapshot files that could fill these gaps.
 
+DUV runner and race ids are in `data/duv.json`, matched by name, race date, and mark (234 of 255 athletes, 732 marks; a mark set as a split links to its parent race).
+
 Spelling variants of athletes' names are merged in `scripts/build.py` (`ALIAS`).
 
 ## Building

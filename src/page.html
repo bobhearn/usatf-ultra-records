@@ -27,6 +27,14 @@ h1,h2,.brand,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;text-
 .top nav{display:flex;gap:2px;flex-wrap:wrap}
 .top nav a{color:#fff;text-decoration:none;font:600 15px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;padding:9px 9px;border-radius:4px;white-space:nowrap}
 .top nav a:hover,.top nav a.on{background:rgb(255 255 255/.14)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.search{position:relative;margin-left:auto;flex:0 1 240px}
+.search input{width:100%;font:inherit;font-size:16px;padding:7px 12px;border-radius:4px;border:0;background:#fff;color:#111}
+#hits{position:absolute;right:0;left:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--bg);color:var(--ink);border:2px solid var(--acc);border-radius:4px;box-shadow:0 6px 18px rgb(0 0 0/.2);max-height:60vh;overflow:auto;z-index:5}
+#hits a{display:flex;justify-content:space-between;gap:12px;padding:7px 10px;text-decoration:none}
+#hits a:hover,#hits a.sel{background:var(--hov)}
+#hits small{color:var(--mute)}
+.rec td a.race{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:2px}.rec td a.race:hover{text-decoration-color:currentColor}
 main{padding-block:26px 40px}
 h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;margin:6px 0 10px;text-wrap:balance}
 h2{font-size:26px;margin:0}
@@ -72,18 +80,20 @@ sup a{color:var(--c);text-decoration:none;font-weight:700}
 .notes{font-size:13px;color:var(--mute);margin:-18px 0 26px;padding-left:20px}
 .about{border-top:1px solid var(--rule);margin-top:10px;padding-block:18px 40px;font-size:14px;color:var(--mute)}.about p{max-width:82ch}
 .about h2{font-size:20px;color:var(--ink);margin-bottom:6px}.about a{color:var(--W)}
-@media(max-width:600px){table.rec{font-size:13px}.rec td,.rec th{padding:5px 6px}.rec tr.ttl small{float:none;display:block}.big,.who{text-align:left}}
+@media(max-width:600px){.search{flex-basis:100%;margin-bottom:10px}table.rec{font-size:13px}.rec td,.rec th{padding:5px 6px}.rec tr.ttl small{float:none;display:block}.big,.who{text-align:left}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="#">American ultra records</a><nav id="nav"></nav></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="#">American ultra records</a><nav id="nav"></nav>
+<div class="search"><label for="q" class="sr">Find an athlete</label><input id="q" type="search" placeholder="Find an athlete" autocomplete="off"><ul id="hits" hidden></ul></div></div></header>
 <main class="wrap" id="app"><p>Loading…</p></main>
 <footer class="wrap about" id="about">
 <h2>About these records</h2>
 <p>USA Track &amp; Field ratifies American records separately for road and for track, and keeps no overall record. Each page here shows both, plus an <b>overall</b> view: a mark counts as an overall record when it beat the best ratified record then standing on either surface. Overall records are our own derived view, not an official USATF category.</p>
 <p>The records come from every copy of USATF's long-distance record lists archived on the Wayback Machine (October 2002 to August 2019, from usatf.org/statistics/records) and from USATF's current list (usatfldrrecords.org). A mark appears in a progression if USATF ever listed it as a record. Records set and broken between two archived copies, or between August 2019 and now, may be missing. Pending claims that USATF later dropped without their being beaten are left out; marks USATF removed from its lists are shown as removed. Age groups are USATF's, by age on the day of the race. Distances in miles are converted from kilometers.</p>
-<p>Sources: <a href="https://www.usatfldrrecords.org/">USATF LDR records</a> · <a href="https://web.archive.org/web/2019*/usatf.org/statistics/records/*">Wayback Machine</a>. <span id="upd"></span></p>
+<p>Athlete and race links go to the DUV ultramarathon statistics database, matched by name, date, and mark.</p>
+<p>Sources: <a href="https://www.usatfldrrecords.org/">USATF LDR records</a> · <a href="https://web.archive.org/web/2019*/usatf.org/statistics/records/*">Wayback Machine</a> · <a href="https://statistik.d-u-v.org/">DUV statistics</a>. <span id="upd"></span></p>
 </footer>
 <script>
 {
@@ -116,6 +126,7 @@ let noteList = [];
 const noteRef = m => { const n = [m.wo ? 'Set in a women-only race.' : '', m.note, m.st === 'anomaly' ? 'Listed by USATF as a record, though it does not beat an earlier mark on their list.' : ''].filter(Boolean).join(' '); if (!n) return ''; let k = noteList.indexOf(n); if (k < 0) k = noteList.push(n) - 1; return `<sup><a href="#" title="${esc(n)}" onclick="return false">${k + 1}</a></sup>`; };
 const notesHtml = () => noteList.length ? `<ol class="notes">${noteList.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : '';
 const wrap = (sex, title, note, head, body) => `<div class="scroll"><table class="rec" style="--t:var(--${sex});--c:var(--${sex})"><thead><tr class="ttl"><th colspan="20"><span>${title}</span><small>${note}</small></th></tr><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+const place = m => m.ev ? `<a class="race" href="https://statistik.d-u-v.org/getresultevent.php?event=${encodeURIComponent(m.ev)}" target="_blank" rel="noopener" title="Race results on DUV">${esc(m.place)}</a>` : esc(m.place);
 const surfTag = s => `<span class="tag ${s}">${s}</span>`;
 const STATUS = {current: 'current', superseded: 'superseded', removed: 'removed from list', pending: 'pending', anomaly: 'listed'};
 
@@ -178,7 +189,7 @@ new ResizeObserver(() => draws.forEach(f => f())).observe(app);
 function cell(m, f, isOv, pend) {
   const p = pend.filter(x => !m || better(f, x.v, m.v)).map(x => `<div class="sub"><span class="tag pend">pending</span>${markTxt(x, f)}, ${esc(A[x.a].name)}</div>`).join('');
   if (!m) return `<td class="cell mute">${p || '—'}</td>`;
-  return `<td class="cell${isOv ? ' ovc' : ''}"><span class="mk">${markTxt(m, f)}</span>${isOv ? ' <span class="tag ov">overall</span>' : ''}${timed(f) ? `<div class="sub">${mi(m)} mi</div>` : ''}<div>${ath(m.a)}${m.age ? ` <span class="mute">(${m.age})</span>` : ''}${noteRef(m)}</div><div class="sub">${day(m.date)} · ${esc(m.place)}</div>${p}</td>`;
+  return `<td class="cell${isOv ? ' ovc' : ''}"><span class="mk">${markTxt(m, f)}</span>${isOv ? ' <span class="tag ov">overall</span>' : ''}${timed(f) ? `<div class="sub">${mi(m)} mi</div>` : ''}<div>${ath(m.a)}${m.age ? ` <span class="mute">(${m.age})</span>` : ''}${noteRef(m)}</div><div class="sub">${day(m.date)} · ${place(m)}</div>${p}</td>`;
 }
 
 function home(f) {
@@ -208,7 +219,7 @@ function progression(f, sex, g) {
   const rows = ms.slice().reverse().map((m, i, arr) => {
     const prevOv = arr.slice(i + 1).find(x => x.ov && x.st !== 'pending' && x !== m);
     const imp = m.ov && prevOv ? (timed(f) ? `+${((m.v - prevOv.v) / 1000).toFixed(3)} km` : `−${hms(prevOv.v - m.v)}`) : '';
-    return `<tr data-id="${M.indexOf(m)}" class="${m === best ? 'cur' : ''} ${m.st === 'pending' ? 'pend' : ''}"><td class="nw">${day(m.date)}</td><td class="n">${markTxt(m, f)}</td>${timed(f) ? `<td class="n">${mi(m)}</td>` : ''}<td class="nw">${surfTag(m.surf)}${m.ov ? '<span class="tag ov">overall</span>' : ''}</td><td class="n mute">${imp}</td><td>${ath(m.a)}${noteRef(m)}</td><td class="n">${m.age ?? ''}</td><td>${esc(m.place)}</td><td><span class="st">${STATUS[m.st]}</span></td></tr>`; }).join('');
+    return `<tr data-id="${M.indexOf(m)}" class="${m === best ? 'cur' : ''} ${m.st === 'pending' ? 'pend' : ''}"><td class="nw">${day(m.date)}</td><td class="n">${markTxt(m, f)}</td>${timed(f) ? `<td class="n">${mi(m)}</td>` : ''}<td class="nw">${surfTag(m.surf)}${m.ov ? '<span class="tag ov">overall</span>' : ''}</td><td class="n mute">${imp}</td><td>${ath(m.a)}${noteRef(m)}</td><td class="n">${m.age ?? ''}</td><td>${place(m)}</td><td><span class="st">${STATUS[m.st]}</span></td></tr>`; }).join('');
   const surfLine = surf => ms.filter(m => m.surf === surf && m.sv && m.st !== 'pending');
   const ser = [{cls: 'road', ms: surfLine('road'), pend: ms.filter(m => m.surf === 'road' && m.st === 'pending')}, {cls: 'track', ms: surfLine('track'), pend: ms.filter(m => m.surf === 'track' && m.st === 'pending')}];
   ser.ov = ms.filter(m => m.ov && m.st !== 'pending');
@@ -225,10 +236,10 @@ function athlete(id) {
   noteList = [];
   const ms = M.filter(m => m.a === id).sort((x, y) => x.date.localeCompare(y.date) || D.order.indexOf(x.f) - D.order.indexOf(y.f));
   const held = ms.filter(m => m.st === 'current');
-  const rows = ms.map(m => `<tr><td class="nw">${day(m.date)}</td><td><a href="#${m.f}/${m.sex}/${m.g}" style="color:var(--${m.sex});font-weight:${m.st === 'current' ? 700 : 500}">${esc(SHORT[m.f])} ${esc(gName(m.g))}</a></td><td class="n">${markTxt(m, m.f)}</td><td class="n">${markSub(m, m.f)}</td><td class="nw">${surfTag(m.surf)}${m.ov ? '<span class="tag ov">overall</span>' : ''}</td><td class="n">${m.age ?? ''}</td><td>${esc(m.place)}${noteRef(m)}</td><td><span class="st">${STATUS[m.st]}</span></td></tr>`).join('');
+  const rows = ms.map(m => `<tr><td class="nw">${day(m.date)}</td><td><a href="#${m.f}/${m.sex}/${m.g}" style="color:var(--${m.sex});font-weight:${m.st === 'current' ? 700 : 500}">${esc(SHORT[m.f])} ${esc(gName(m.g))}</a></td><td class="n">${markTxt(m, m.f)}</td><td class="n">${markSub(m, m.f)}</td><td class="nw">${surfTag(m.surf)}${m.ov ? '<span class="tag ov">overall</span>' : ''}</td><td class="n">${m.age ?? ''}</td><td>${place(m)}${noteRef(m)}</td><td><span class="st">${STATUS[m.st]}</span></td></tr>`).join('');
   app.innerHTML = `<p class="crumb"><a href="#">American ultra records</a></p>
   <div class="head" style="--c:var(--${a.sex})"><h1>${esc(a.name)}</h1><div><div class="big">${held.length}</div><div class="who">current record${held.length === 1 ? '' : 's'}</div></div></div>
-  <p class="chips">${SEX[a.sex]} · ${ms.length} record mark${ms.length === 1 ? '' : 's'} · <a href="https://statistik.d-u-v.org/searchrunner.php?sname=${encodeURIComponent(a.name.split(' ').pop())}" target="_blank" rel="noopener" style="color:var(--${a.sex})">Find on DUV ↗</a></p>
+  <p class="chips">${SEX[a.sex]} · ${ms.length} record mark${ms.length === 1 ? '' : 's'} · ${a.duv ? `<a href="https://statistik.d-u-v.org/getresultperson.php?runner=${encodeURIComponent(a.duv)}" target="_blank" rel="noopener" style="color:var(--${a.sex})">DUV results ↗</a>` : '<span class="mute">Not found in the DUV database</span>'}</p>
   ${wrap(a.sex, 'Record marks', 'bold = current record', '<th>Date</th><th>Record</th><th class="n">Mark</th><th class="n"></th><th>Surface</th><th class="n">Age</th><th>Place</th><th>Status</th>', rows)}${notesHtml()}`;
 }
 
@@ -243,6 +254,27 @@ function route() {
   draws.forEach(f => f()); window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
+const fold = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const q = document.getElementById('q'), hits = document.getElementById('hits');
+const idx = Object.entries(A).map(([id, a]) => ({id, a, n: M.filter(m => m.a === id).length, t: fold(a.name).split(/[^a-z0-9]+/).filter(Boolean)}));
+let sel = 0;
+function search() {
+  const terms = fold(q.value).split(/[^a-z0-9]+/).filter(Boolean);
+  if (!terms.length) { hits.hidden = true; return; }
+  const res = idx.filter(x => terms.every(t => x.t.some(w => w.startsWith(t)))).slice(0, 12);
+  sel = 0;
+  hits.innerHTML = res.length ? res.map((x, i) => `<li><a href="#a-${esc(x.id)}" class="${i ? '' : 'sel'}"><span>${esc(x.a.name)}</span><small>${SEX[x.a.sex]} · ${x.n} mark${x.n === 1 ? '' : 's'}</small></a></li>`).join('') : '<li><a><span class="mute">No athlete found</span></a></li>';
+  hits.hidden = false;
+}
+q.addEventListener('input', search);
+q.addEventListener('keydown', e => {
+  const as = [...hits.querySelectorAll('a[href]')];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!as.length) return; sel = (sel + (e.key === 'ArrowDown' ? 1 : as.length - 1)) % as.length; as.forEach((a, i) => a.classList.toggle('sel', i === sel)); }
+  else if (e.key === 'Enter' && as[sel]) { location.hash = as[sel].getAttribute('href'); q.value = ''; hits.hidden = true; q.blur(); }
+  else if (e.key === 'Escape') hits.hidden = true;
+});
+hits.addEventListener('click', e => { if (e.target.closest('a[href]')) { q.value = ''; hits.hidden = true; } });
+document.addEventListener('click', e => { if (!e.target.closest('.search')) hits.hidden = true; });
 document.getElementById('upd').textContent = `Updated ${D.updated}.`;
 route();
 }
