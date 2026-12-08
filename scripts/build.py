@@ -1,0 +1,82 @@
+"""Build site/index.html from data/records.csv.
+
+Each row of records.csv is a mark that USATF listed as an American record (road or track) at some
+time. The build works out, for each event, sex, and age group:
+  - the surface record progressions, as USATF listed them, and
+  - the "overall" progression: a mark is an overall record when it beat the best record then
+    standing on either surface. USATF keeps no overall record; this is our own derived view.
+"""
+import csv, json, re, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Track lists name the metric distances in meters; road lists in km. They are the same events.
+FORMAT = {'50000m': '50km', '100000m': '100km', '200000m': '200km'}
+ORDER = ['50km', '50mi', '100km', '100mi', '200km', '1000mi', '12hr', '24hr', '48hr', '144hr']
+
+# Spelling variants of the same athlete in USATF's lists.
+ALIAS = {
+    'Beverley Anderson-abbs': 'Beverley Anderson-Abbs', 'Beverly Anderson-Abbs': 'Beverley Anderson-Abbs',
+    "Janice O'grady": "Janice O'Grady", 'Olivier Leblond': 'Olivier LeBlond',
+    'Pamela Chapman-markle': 'Pamela Chapman-Markle', 'Jimmy Barnes': 'Jimmie Barnes',
+    'Edward Rousseau': 'Ed Rousseau', 'Pamela Smith': 'Pam Smith', 'Steven Stowers': 'Steve Stowers',
+    'Manuel Lovorde': 'Manuel Loverde', 'Cj Albertson': 'CJ Albertson', 'Andrea Mccarter': 'Andrea McCarter',
+    'Marty Kanter-cronin': 'Marty Kanter-Cronin', 'C.Dipali Cunningham': 'Dipali Cunningham',
+}
+SHOWN = {'current', 'superseded', 'removed', 'pending', 'anomaly'}
+
+
+def slug(name):
+    return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+
+
+def better(fmt, a, b):
+    return a > b if fmt.endswith('hr') else a < b
+
+
+rows = list(csv.DictReader(open(ROOT / 'data' / 'records.csv')))
+marks, ath = [], {}
+for r in rows:
+    if r['status'] not in SHOWN:
+        continue
+    name = ALIAS.get(r['athlete'], r['athlete'])
+    aid = slug(name)
+    ath[aid] = dict(name=name, sex=r['sex'])
+    marks.append(dict(f=FORMAT.get(r['event'], r['event']), sex=r['sex'], g=r['group'], surf=r['surface'],
+                      v=float(r['value']), mark=r['mark'], a=aid, age=int(r['age']) if r['age'] else None,
+                      place=r['place'], date=r['date'], st=r['status'], last=r['last_listed'],
+                      wo=r['women_only'] == 'Y', note=r['note']))
+
+# Overall progression: walk each group in date order. A pending mark never counts as the standing
+# record; a mark USATF later removed from its list stops counting after it was last listed.
+groups = {}
+for m in marks:
+    groups.setdefault((m['f'], m['sex'], m['g']), []).append(m)
+def walk(ms, fmt, key):
+    """Flag each mark (in date order) that beat every record then standing among ms."""
+    standing = []
+    for m in ms:
+        live = [s for s in standing if not (s['st'] == 'removed' and s['last'] and s['last'] < m['date'])]
+        best = None
+        for s in live:
+            if best is None or better(fmt, s['v'], best['v']):
+                best = s
+        m[key] = best is None or better(fmt, m['v'], best['v'])
+        if m['st'] != 'pending':
+            standing.append(m)
+
+
+for (fmt, sex, g), ms in groups.items():
+    ms.sort(key=lambda m: (m['date'], m['v'] if fmt.endswith('hr') else -m['v']))
+    walk(ms, fmt, 'ov')                       # overall: best on either surface
+    for surf in ('road', 'track'):
+        walk([m for m in ms if m['surf'] == surf], fmt, 'sv')   # step on its own surface's line
+
+for m in marks:
+    m.pop('last')
+data = dict(marks=marks, ath=ath, order=ORDER, updated=datetime.date.today().strftime('%-d %b %Y'))
+html = open(ROOT / 'src' / 'page.html').read().replace('/*DATA*/null', json.dumps(data, ensure_ascii=False, separators=(',', ':')))
+(ROOT / 'site').mkdir(exist_ok=True)
+open(ROOT / 'site' / 'index.html', 'w').write(html)
+print(len(marks), 'marks,', len(ath), 'athletes,', sum(m['ov'] for m in marks), 'overall steps,', len(html), 'bytes')
