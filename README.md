@@ -19,7 +19,7 @@ Columns: `surface`, `event` (as USATF names it), `sex`, `group` (`open` or a mas
 
 Statuses:
 
-- `current`: on USATF's current list.
+- `current`: on USATF's current list. Where that list still shows a mark after a better one in the same group was ratified, the build treats the older mark as superseded.
 - `pending`: on the current list as pending ratification.
 - `superseded`: later beaten.
 - `removed`: dropped from USATF's lists without being beaten.

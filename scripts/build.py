@@ -51,6 +51,26 @@ for r in rows:
                       place=r['place'], date=r['date'], st=r['status'], last=r['last_listed'],
                       wo=r['women_only'] == 'Y', note=r['note'], ev=duv['events'].get(key, '').rstrip('?')))
 
+# USATF's current list sometimes still shows a record after a better one in the same group was
+# ratified (for example both Pam Smith's and Marisa Lizak's W45 road 24 hours). Only the best
+# current mark per surface and group stays current; the others count as superseded.
+cur = {}
+for m in marks:
+    if m['st'] == 'current':
+        cur.setdefault((m['f'], m['sex'], m['g'], m['surf']), []).append(m)
+stale = []
+for (fmt, sex, g, surf), ms in cur.items():
+    best = ms[0]
+    for m in ms[1:]:
+        if better(fmt, m['v'], best['v']):
+            best = m
+    for m in ms:
+        if m is not best:
+            m['st'] = 'superseded'
+            stale.append(f"{surf} {fmt} {sex} {g}: {ath[m['a']]['name']} {m['mark']} ({m['date']})")
+if stale:
+    print('Still on USATF\'s current list but beaten:', *stale, sep='\n  ')
+
 # Overall progression: walk each group in date order. A pending mark never counts as the standing
 # record; a mark USATF later removed from its list stops counting after it was last listed.
 groups = {}
