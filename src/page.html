@@ -76,6 +76,7 @@ table.rec{width:100%;border-collapse:collapse;font-size:14px}
 .mute{color:var(--mute)}
 .tag{display:inline-block;font:600 11px/1 Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.04em;padding:3px 5px;border-radius:3px;margin-right:4px;white-space:nowrap;vertical-align:1px}
 .tag.road{background:var(--road);color:#fff}.tag.track{background:var(--track);color:#fff}.tag.ov{background:var(--ink);color:var(--bg)}
+.tag.ovx{border:1px solid var(--mute);color:var(--mute);background:none}
 .tag.pend{border:1px solid var(--mute);color:var(--mute)}
 .st{font-size:13px;white-space:nowrap;color:var(--mute)}
 sup a{color:var(--c);text-decoration:none;font-weight:700}
@@ -130,6 +131,11 @@ const noteRef = m => { const n = [m.wo ? 'Set in a women-only race.' : '', m.not
 const notesHtml = () => noteList.length ? `<ol class="notes">${noteList.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : '';
 const wrap = (sex, title, note, head, body) => `<div class="scroll"><table class="rec" style="--t:var(--${sex});--c:var(--${sex})"><thead><tr class="ttl"><th colspan="20"><span>${title}</span><small>${note}</small></th></tr><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 const place = m => m.ev ? `<a class="race" href="https://statistik.d-u-v.org/getresultevent.php?event=${encodeURIComponent(m.ev)}" target="_blank" rel="noopener" title="Race results on DUV">${esc(m.place)}</a>` : esc(m.place);
+// overall tag: solid while the mark is still the best on either surface, outlined with the year it was beaten after that
+const ovTag = m => { if (!m.ov) return ''; if (m.st === 'pending') return '<span class="tag ov">overall</span>';
+  const ms = list(m.f, m.sex, m.g), next = ms.find(x => x !== m && x.ov && x.st !== 'pending' && x.date >= m.date && better(m.f, x.v, m.v));
+  return next ? `<span class="tag ovx" title="Best on either surface until ${day(next.date)}">overall to ${next.date.slice(0, 4)}</span>` : '<span class="tag ov" title="Still the best on either surface">overall</span>'; };
+const stTxt = m => m.st === 'current' ? `current ${m.surf} record` : STATUS[m.st];
 const surfTag = s => `<span class="tag ${s}">${s}</span>`;
 const STATUS = {current: 'current', superseded: 'superseded', removed: 'removed from list', pending: 'pending', anomaly: 'listed', historical: 'historical'};
 
@@ -264,7 +270,7 @@ function progression(f, sex, g) {
   const rows = ms.slice().reverse().map((m, i, arr) => {
     const prev = arr.slice(i + 1).find(x => x[key] && x.st !== 'pending' && x !== m);
     const imp = m[key] && prev ? (timed(f) ? `+${((m.v - prev.v) / 1000).toFixed(3)} km` : `−${hms(prev.v - m.v)}`) : '';
-    return `<tr data-id="${M.indexOf(m)}" class="${m === best ? 'cur' : ''} ${m.st === 'pending' ? 'pend' : ''}"><td class="nw">${day(m.date)}</td><td class="n">${markTxt(m, f)}</td>${timed(f) ? `<td class="n">${mi(m)}</td>` : ''}<td class="nw">${surfTag(m.surf)}${SURF === 'all' && m.ov ? '<span class="tag ov">overall</span>' : ''}</td><td class="n mute">${imp}</td><td>${ath(m.a)}${noteRef(m)}</td><td class="n">${m.age ?? ''}</td><td>${place(m)}</td><td><span class="st">${STATUS[m.st]}</span></td></tr>`; }).join('');
+    return `<tr data-id="${M.indexOf(m)}" class="${m === best ? 'cur' : ''} ${m.st === 'pending' ? 'pend' : ''}"><td class="nw">${day(m.date)}</td><td class="n">${markTxt(m, f)}</td>${timed(f) ? `<td class="n">${mi(m)}</td>` : ''}<td class="nw">${surfTag(m.surf)}${SURF === 'all' ? ovTag(m) : ''}</td><td class="n mute">${imp}</td><td>${ath(m.a)}${noteRef(m)}</td><td class="n">${m.age ?? ''}</td><td>${place(m)}</td><td><span class="st">${stTxt(m)}</span></td></tr>`; }).join('');
   const surfLine = surf => ms.filter(m => m.surf === surf && m.sv && m.st !== 'pending');
   const ser = SURFS().map(s => ({cls: s, ms: surfLine(s), pend: ms.filter(m => m.surf === s && m.st === 'pending')}));
   if (SURF === 'all') ser.ov = ms.filter(m => m.ov && m.st !== 'pending');
@@ -283,7 +289,7 @@ function athlete(id) {
   const all = M.filter(m => m.a === id).sort((x, y) => x.date.localeCompare(y.date) || D.order.indexOf(x.f) - D.order.indexOf(y.f));
   const ms = SURF === 'all' ? all : all.filter(m => m.surf === SURF);
   const held = ms.filter(m => m.st === 'current');
-  const rows = ms.map(m => `<tr><td class="nw">${day(m.date)}</td><td><a href="#${m.f}/${m.sex}/${m.g}" style="color:var(--${m.sex});font-weight:${m.st === 'current' ? 700 : 500}">${esc(SHORT[m.f])} ${esc(gName(m.g))}</a></td><td class="n">${markTxt(m, m.f)}</td><td class="n">${markSub(m, m.f)}</td><td class="nw">${surfTag(m.surf)}${SURF === 'all' && m.ov ? '<span class="tag ov">overall</span>' : ''}</td><td class="n">${m.age ?? ''}</td><td>${place(m)}${noteRef(m)}</td><td><span class="st">${STATUS[m.st]}</span></td></tr>`).join('');
+  const rows = ms.map(m => `<tr><td class="nw">${day(m.date)}</td><td><a href="#${m.f}/${m.sex}/${m.g}" style="color:var(--${m.sex});font-weight:${m.st === 'current' ? 700 : 500}">${esc(SHORT[m.f])} ${esc(gName(m.g))}</a></td><td class="n">${markTxt(m, m.f)}</td><td class="n">${markSub(m, m.f)}</td><td class="nw">${surfTag(m.surf)}${SURF === 'all' ? ovTag(m) : ''}</td><td class="n">${m.age ?? ''}</td><td>${place(m)}${noteRef(m)}</td><td><span class="st">${stTxt(m)}</span></td></tr>`).join('');
   app.innerHTML = `<p class="crumb"><a href="#">American ultra records</a></p>
   <div class="head" style="--c:var(--${a.sex})"><h1>${esc(a.name)}</h1><div><div class="big">${held.length}</div><div class="who">current ${SURF === 'all' ? '' : SURF + ' '}record${held.length === 1 ? '' : 's'}</div></div></div>
   <p class="chips">${SEX[a.sex]} · ${ms.length} ${SURF === 'all' ? '' : SURF + ' '}record mark${ms.length === 1 ? '' : 's'}${SURF !== 'all' && all.length > ms.length ? ` (${all.length - ms.length} on ${SURF === 'road' ? 'track' : 'road'} hidden)` : ''} · ${a.duv ? `<a href="https://statistik.d-u-v.org/getresultperson.php?runner=${encodeURIComponent(a.duv)}" target="_blank" rel="noopener" style="color:var(--${a.sex})">DUV results ↗</a>` : '<span class="mute">Not found in the DUV database</span>'}</p>
