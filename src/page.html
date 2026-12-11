@@ -98,6 +98,7 @@ sup a{color:var(--c);text-decoration:none;font-weight:700}
 .akey .me i{border-color:var(--sx)}.akey .them i{border-color:var(--mute);opacity:.5}.akey .ov i{border-top-style:dashed;border-color:var(--sx)}
 .akey .pd i{width:10px;height:10px;border:2px solid var(--sx);border-radius:50%}.akey .dot i{width:10px;height:10px;border:0;border-radius:50%}
 .achart .adot.me.road{fill:var(--road)}.achart .adot.me.track{fill:var(--track)}.achart .apend.me.road{stroke:var(--road)}.achart .apend.me.track{stroke:var(--track)}.akey .road i{background:var(--road)}.akey .track i{background:var(--track)}
+.key i.pk{width:10px;height:10px;background:none;border:2px solid var(--mute);border-radius:50%}
 </style>
 </head>
 <body>
@@ -318,13 +319,17 @@ function home(f) {
   const table = sex => wrap(sex, `${EV[f]} · ${SEX[sex]}${groups(f, sex).some(g => g !== 'open') ? chartBtn(`#${f}/${sex}/ages`, `Chart of ${SEX[sex].toLowerCase()}'s ${ADJ[f]} records across age groups`) : ''}`, 'Current American records', recHead('Age group'),
     groups(f, sex).map(g => [g, list(f, sex, g)]).filter(([g, ms]) => hasSurf(ms)).map(([g, ms]) => `<tr><td class="cat"><a href="#${f}/${sex}/${g}" title="Record history">${gName(g)}</a></td>${recCells(f, ms)}</tr>`).join(''));
   const openLine = sex => { const ms = list(f, sex, 'open'); return SURF === 'all' ? ms.filter(m => m.ov && m.st !== 'pending') : ms.filter(m => m.surf === SURF && m.sv && m.st !== 'pending'); };
+  // pending open claims that would beat the line's latest record, drawn as hollow points
+  const openPend = sex => { const line = openLine(sex), last = line[line.length - 1];
+    return list(f, sex, 'open').filter(m => m.st === 'pending' && SURFS().includes(m.surf) && (!last || better(f, m.v, last.v))); };
+  const anyPend = openPend('W').length + openPend('M').length > 0;
   const showFig = openLine('W').length + openLine('M').length > 2;
   app.innerHTML = `<p class="crumb"><a href="#">American ultra records</a></p>
   <h1>American ${esc(ADJ[f])} records</h1>
   <p class="lede">Current records, open and by age group.${ovNote()} Click an age group for its full record history.</p>
-  ${showFig ? `${fig('c-home')}<div class="key"><span><i style="background:var(--W)"></i>Women's open record</span><span><i style="background:var(--M)"></i>Men's open record</span><span>${SURF === 'all' ? 'best on road or track' : SURF}, by year</span></div>` : ''}
+  ${showFig ? `${fig('c-home')}<div class="key"><span><i style="background:var(--W)"></i>Women's open record</span><span><i style="background:var(--M)"></i>Men's open record</span>${anyPend ? '<span><i class="pk"></i>Pending</span>' : ''}<span>${SURF === 'all' ? 'best on road or track' : SURF}, by year</span></div>` : ''}
   ${table('W')}${table('M')}${notesHtml()}`;
-  if (showFig) chart('c-home', f, [{cls: 'W', ms: openLine('W')}, {cls: 'M', ms: openLine('M')}]);
+  if (showFig) chart('c-home', f, [{cls: 'W', ms: openLine('W'), pend: openPend('W')}, {cls: 'M', ms: openLine('M'), pend: openPend('M')}]);
 }
 
 function progression(f, sex, g) {
