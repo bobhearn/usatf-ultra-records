@@ -225,7 +225,7 @@ road,144hr,M,open,933902,933902,Joe Fejes,48,"Anchorage, AK",2014-08-10,supersed
 road,144hr,M,open,975654,975654,Joe Fejes,49,"IAU 6-Day, Balaton, HU",2015-05-06,current,2016-01-13,2019-11-11,19,wayback usatf-current,Y,,,
 road,144hr,W,40-44,627949,627949,Suprabha Beckjord,43,"Jamaica, NY",1999-06-25,superseded,2009-03-27,2015-05-31,20,wayback,,,,
 road,144hr,W,40-44,704521,704521,Sue Scholl,42,"Phoenix, AZ",2014-12-28,superseded,2015-09-10,2019-08-18,5,wayback,Y,,,
-road,144hr,W,40-44,901764,901764,Camille Herron,42,"Run Further, La Quinta, CA",2024-03-06,current,,,0,usatf-current,,,,
+road,144hr,W,40-44,901764,901764,Camille Herron,42,"Run Further, La Quinta, CA",2024-03-06,superseded,,,0,usatf-current,,,,
 road,144hr,W,40-44,1024320,1024320,Megan Eckert,40,"GOMU 6-Day, Balaton, HU",2026-09-03,pending,,,0,usatf-current,,,,
 road,144hr,W,45-49,501712,501712,Sally Middleton,45,"Sacramento, CA",1995-11-11,superseded,2009-03-27,2019-08-18,25,wayback,,,,
 road,144hr,W,45-49,788410,788410,Pam Reed,48,"New York, NY",2009-05-07,unratified,2012-01-23,2012-07-09,16,wayback,Y,,,
@@ -245,8 +245,8 @@ road,144hr,W,70-74,389461,389461,Scotty Eckert,71,"Augusta, NJ",2018-05-20,super
 road,144hr,W,70-74,490689,490689,Ila Brandli,73,"Phoenix, AZ",2018-12-28,superseded,2019-08-18,2019-08-18,1,wayback usatf-current,Y,,,USATF listed date 2019-12-28 before it happened; year corrected
 road,144hr,W,75-79,301443,301443,Betty Smith,76,"Ft Lauderdale, FL",2017-11-17,superseded,2018-04-19,2019-08-18,3,wayback,Y,,,
 road,144hr,W,75-79,373367,373367,Scotty Eckert,76,"3 Days at the Fair, Augusta, NJ",2023-05-08,current,,,0,usatf-current,,,,
-road,144hr,W,open,901764,901764,Camille Herron,42,"Run Further, La Quinta, CA",2024-03-06,current,,,0,usatf-current,,,,
-road,144hr,W,open,970683,970683,Megan Eckert,39,"France 6-Day, Vallon Pont d'Arc, FR",2025-04-28,pending,,,0,usatf-current,,,,
+road,144hr,W,open,901764,901764,Camille Herron,42,"Run Further, La Quinta, CA",2024-03-06,superseded,,,0,usatf-current,,,,
+road,144hr,W,open,970683,970683,Megan Eckert,39,"France 6-Day, Vallon Pont d'Arc, FR",2025-04-28,current,,,0,usatf-current,,,,Ratified in 2026 (confirmed by USATF records keeper Andy Carr); USATF updates its list at year end.
 road,144hr,W,open,1024320,1024320,Megan Eckert,40,"GOMU 6-Day, Balaton, HU",2026-09-03,pending,,,0,usatf-current,,,,
 road,200km,M,40-44,17:38:16,63496,Jacob Jackson,42,"IAU 24 Hr, Albi, FR",2019-10-27,current,,,0,usatf-current,,,,
 road,200km,M,45-49,17:34:20,63260,Olivier Leblond,47,"IAU 24 Hr, Albi, FR",2019-10-27,current,,,0,usatf-current,,,,
