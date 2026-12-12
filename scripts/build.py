@@ -23,7 +23,10 @@ ALIAS = {
     'Edward Rousseau': 'Ed Rousseau', 'Pamela Smith': 'Pam Smith', 'Steven Stowers': 'Steve Stowers',
     'Manuel Lovorde': 'Manuel Loverde', 'Cj Albertson': 'CJ Albertson', 'Andrea Mccarter': 'Andrea McCarter',
     'Marty Kanter-cronin': 'Marty Kanter-Cronin', 'C.Dipali Cunningham': 'Dipali Cunningham',
+    'Meghan Arbogast': 'Meghan Canfield', 'Meghan Laws': 'Meghan Canfield',
 }
+# other names an athlete has raced under; shown on the athlete page and found by search
+AKA = {'Meghan Canfield': ['Meghan Arbogast', 'Meghan Laws']}
 SHOWN = {'current', 'superseded', 'removed', 'pending', 'anomaly', 'historical'}
 
 
@@ -44,7 +47,7 @@ for r in rows:
         continue
     name = ALIAS.get(r['athlete'], r['athlete'])
     aid = slug(name)
-    ath[aid] = dict(name=name, sex=r['sex'], duv=duv['athletes'].get(name, ''))
+    ath[aid] = dict(name=name, sex=r['sex'], duv=duv['athletes'].get(name, ''), **({'aka': AKA[name]} if name in AKA else {}))
     key = '|'.join([r['surface'], r['event'], r['sex'], r['group'], r['date'], r['value']])
     marks.append(dict(f=FORMAT.get(r['event'], r['event']), sex=r['sex'], g=r['group'], surf=r['surface'],
                       v=float(r['value']), mark=r['mark'], a=aid, age=int(r['age']) if r['age'] else None,
